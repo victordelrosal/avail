@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Avail - Alpha</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1e40af;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg: #f8fafc;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-light: #64748b;
+            --border: #e2e8f0;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+        
+        body { background-color: var(--bg); color: var(--text); line-height: 1.5; padding-bottom: 40px; }
+
+        /* Utilities */
+        .container { max-width: 600px; margin: 0 auto; padding: 20px; }
+        .hidden { display: none !important; }
+        .flex { display: flex; align-items: center; }
+        .flex-col { display: flex; flex-direction: column; }
+        .justify-between { justify-content: space-between; }
+        .gap-2 { gap: 0.5rem; }
+        .gap-4 { gap: 1rem; }
+        .mt-4 { margin-top: 1rem; }
+        .mb-4 { margin-bottom: 1rem; }
+        .text-sm { font-size: 0.875rem; }
+        .text-xs { font-size: 0.75rem; }
+        .font-bold { font-weight: 700; }
+        .text-center { text-align: center; }
+        .text-light { color: var(--text-light); }
+
+        /* Components */
+        .btn {
+            display: inline-flex; justify-content: center; align-items: center;
+            padding: 10px 20px; border-radius: 8px; font-weight: 600; cursor: pointer; border: none; font-size: 1rem; transition: 0.2s; width: 100%;
+        }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-success { background: var(--success); color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 0.875rem; width: auto; }
+
+        .card { background: var(--card); border-radius: 12px; padding: 20px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); margin-bottom: 16px; border: 1px solid var(--border); }
+        
+        .input { width: 100%; padding: 12px; border-radius: 8px; border: 1px solid var(--border); margin-bottom: 12px; font-size: 1rem; }
+        
+        .badge { padding: 4px 8px; border-radius: 100px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+        .badge-success { background: #d1fae5; color: #065f46; }
+        .badge-waitlist { background: #fef3c7; color: #92400e; }
+        .badge-no { background: #fee2e2; color: #991b1b; }
+        .badge-pending { background: #f1f5f9; color: #475569; }
+
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+        .stat-box { background: var(--bg); padding: 10px; border-radius: 8px; text-align: center; }
+        .stat-num { font-size: 1.5rem; font-weight: 700; display: block; }
+        .stat-label { font-size: 0.75rem; color: var(--text-light); text-transform: uppercase; }
+
+        /* Player Response Specifics */
+        .response-actions { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 20px; }
+        .response-btn { padding: 20px; border-radius: 12px; border: 2px solid transparent; display: flex; flex-direction: column; align-items: center; cursor: pointer; background: white; box-shadow: 0 2px 4px rgba(0,0,0,0.05); }
+        .response-btn.selected { border-color: var(--primary); background: #eff6ff; }
+        .emoji { font-size: 2rem; margin-bottom: 5px; }
+
+        /* Navigation */
+        .nav-bar { display: flex; justify-content: space-between; align-items: center; padding: 10px 0; margin-bottom: 20px; border-bottom: 1px solid var(--border); }
+        .logo { font-weight: 800; font-size: 1.25rem; color: var(--text); letter-spacing: -0.5px; }
+        .logo span { color: var(--primary); }
+
+        /* Toast */
+        #toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); background: #333; color: white; padding: 10px 20px; border-radius: 50px; font-size: 0.875rem; opacity: 0; transition: 0.3s; pointer-events: none; z-index: 100; }
+        #toast.show { opacity: 1; bottom: 30px; }
+    </style>
+</head>
+<body>
+
+    <div id="toast">Notification</div>
+
+    <div class="container">
+        <div class="nav-bar">
+            <div class="logo">Avail<span>.</span></div>
+            <div>
+                <button class="btn btn-outline btn-sm" onclick="app.resetData()">Reset Demo</button>
+                <button class="btn btn-primary btn-sm hidden" id="nav-dash-btn" onclick="router.navigate('dashboard')">Dashboard</button>
+            </div>
+        </div>
+
+        <div id="view-dashboard" class="hidden">
+            <div class="flex justify-between mb-4">
+                <h2>Your Events</h2>
+                <button class="btn btn-primary btn-sm" onclick="router.navigate('create')">+ New Event</button>
+            </div>
+            <div id="event-list"></div>
+            <div id="empty-state" class="card text-center hidden">
+                <p class="text-light mb-4">No events yet.</p>
+                <button class="btn btn-primary" onclick="router.navigate('create')">Create your first match</button>
+            </div>
+        </div>
+
+        <div id="view-create" class="hidden">
+            <h2 class="mb-4">Create Event</h2>
+            <form id="create-form" onsubmit="app.createEvent(event)">
+                <label class="text-sm font-bold">Event Title</label>
+                <input type="text" name="title" class="input" placeholder="e.g. Wednesday 5-a-side" required>
+                
+                <label class="text-sm font-bold">Location</label>
+                <input type="text" name="location" class="input" placeholder="Pitch 4, Central Park" required>
+                
+                <div class="flex gap-4">
+                    <div style="flex:1">
+                        <label class="text-sm font-bold">Date</label>
+                        <input type="date" name="date" class="input" required>
+                    </div>
+                    <div style="flex:1">
+                        <label class="text-sm font-bold">Time</label>
+                        <input type="time" name="time" class="input" required>
+                    </div>
+                </div>
+
+                <label class="text-sm font-bold">Squad Size (Starters)</label>
+                <input type="number" name="maxPlayers" class="input" value="10" required>
+
+                <div class="flex gap-4 mt-4">
+                    <button type="button" class="btn btn-outline" onclick="router.navigate('dashboard')">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Create Event</button>
+                </div>
+            </form>
+        </div>
+
+        <div id="view-details" class="hidden">
+            <button class="btn btn-outline btn-sm mb-4" onclick="router.navigate('dashboard')">← Back</button>
+            
+            <div class="card">
+                <div class="flex justify-between">
+                    <div>
+                        <h2 id="detail-title">Title</h2>
+                        <p class="text-light text-sm" id="detail-meta">Location • Date</p>
+                    </div>
+                    <div id="detail-status"></div>
+                </div>
+                <hr style="margin: 15px 0; border: 0; border-top: 1px solid var(--border);">
+                
+                <div class="stat-grid">
+                    <div class="stat-box">
+                        <span class="stat-num" id="stat-in" style="color:var(--success)">0</span>
+                        <span class="stat-label">In</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-num" id="stat-out" style="color:var(--danger)">0</span>
+                        <span class="stat-label">Out</span>
+                    </div>
+                    <div class="stat-box">
+                        <span class="stat-num" id="stat-wait" style="color:var(--warning)">0</span>
+                        <span class="stat-label">Waitlist</span>
+                    </div>
+                </div>
+
+                <h4 class="mb-4">Squad & Waitlist</h4>
+                <div id="roster-list" class="flex-col gap-2"></div>
+                
+                <div class="mt-4 pt-4 border-top">
+                    <h4 class="mb-4">Invite Players</h4>
+                    <div class="flex gap-2">
+                        <input type="text" id="new-player-name" class="input" style="margin-bottom:0" placeholder="Player Name">
+                        <button class="btn btn-primary btn-sm" onclick="app.addPlayerToEvent()">Add</button>
+                    </div>
+                    <p class="text-xs text-light mt-2">Adding a player generates a unique link for them.</p>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4 class="mb-4">Admin Controls</h4>
+                <button class="btn btn-outline" onclick="app.toggleLock()">🔒 Toggle Roster Lock</button>
+            </div>
+        </div>
+
+        <div id="view-response" class="hidden">
+            <div class="card text-center">
+                <div class="mb-4">
+                    <span class="badge badge-pending mb-2">Invite for</span>
+                    <h2 id="p-player-name">Player</h2>
+                </div>
+                
+                <h3 id="p-event-title" class="mb-1">Event Title</h3>
+                <p id="p-event-meta" class="text-light text-sm mb-4">Location • Time</p>
+                
+                <div id="p-status-banner" class="hidden mb-4 p-2 rounded bg-light"></div>
+
+                <p class="text-sm font-bold">Are you available?</p>
+                
+                <div class="response-actions">
+                    <div class="response-btn" onclick="app.submitResponse('in')">
+                        <span class="emoji">✅</span>
+                        <span class="text-sm font-bold">In</span>
+                    </div>
+                    <div class="response-btn" onclick="app.submitResponse('maybe')">
+                        <span class="emoji">🤔</span>
+                        <span class="text-sm font-bold">Maybe</span>
+                    </div>
+                    <div class="response-btn" onclick="app.submitResponse('out')">
+                        <span class="emoji">❌</span>
+                        <span class="text-sm font-bold">Out</span>
+                    </div>
+                </div>
+
+                <div id="p-waitlist-msg" class="hidden mt-4 text-xs text-warning">
+                    ⚠️ Squad is full. You will be added to the waitlist.
+                </div>
+            </div>
+            
+            <div class="text-center mt-4">
+                <button class="btn btn-outline btn-sm" onclick="router.navigate('dashboard')">Login as Organiser</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // --- DATA STORE (Local Storage Wrapper) ---
+        const db = {
+            get: () => {
+                const data = localStorage.getItem('avail_db');
+                if (!data) return { events: [], responses: [] };
+                return JSON.parse(data);
+            },
+            save: (data) => {
+                localStorage.setItem('avail_db', JSON.stringify(data));
+            },
+            update: (fn) => {
+                const data = db.get();
+                fn(data);
+                db.save(data);
+            }
+        };
+
+        // --- ROUTING (Hash Based) ---
+        const router = {
+            init: () => {
+                window.addEventListener('hashchange', router.handle);
+                router.handle();
+            },
+            navigate: (route) => {
+                window.location.hash = route;
+            },
+            handle: () => {
+                const hash = window.location.hash.slice(1) || 'dashboard';
+                const views = ['dashboard', 'create', 'details', 'response'];
+                views.forEach(v => document.getElementById(`view-${v}`).classList.add('hidden'));
+
+                // Simple Routing Logic
+                if (hash === 'dashboard') {
+                    app.renderDashboard();
+                    document.getElementById('view-dashboard').classList.remove('hidden');
+                    document.getElementById('nav-dash-btn').classList.add('hidden');
+                } 
+                else if (hash === 'create') {
+                    document.getElementById('view-create').classList.remove('hidden');
+                    document.getElementById('nav-dash-btn').classList.remove('hidden');
+                }
+                else if (hash.startsWith('event/')) {
+                    const id = hash.split('/')[1];
+                    app.renderDetails(id);
+                    document.getElementById('view-details').classList.remove('hidden');
+                    document.getElementById('nav-dash-btn').classList.remove('hidden');
+                }
+                else if (hash.startsWith('respond/')) {
+                    // format: respond/eventId/playerName
+                    const parts = hash.split('/');
+                    app.renderResponse(parts[1], decodeURIComponent(parts[2]));
+                    document.getElementById('view-response').classList.remove('hidden');
+                    document.getElementById('nav-dash-btn').classList.remove('hidden');
+                }
+            }
+        };
+
+        // --- APP LOGIC ---
+        const app = {
+            // Helpers
+            generateId: () => Math.random().toString(36).substr(2, 9),
+            showToast: (msg) => {
+                const t = document.getElementById('toast');
+                t.textContent = msg;
+                t.classList.add('show');
+                setTimeout(() => t.classList.remove('show'), 3000);
+            },
+            resetData: () => {
+                if(confirm("Clear all data?")) {
+                    localStorage.removeItem('avail_db');
+                    router.navigate('dashboard');
+                    window.location.reload();
+                }
+            },
+
+            // Organiser: Create Event
+            createEvent: (e) => {
+                e.preventDefault();
+                const formData = new FormData(e.target);
+                const newEvent = {
+                    id: app.generateId(),
+                    title: formData.get('title'),
+                    location: formData.get('location'),
+                    date: formData.get('date'),
+                    time: formData.get('time'),
+                    maxPlayers: parseInt(formData.get('maxPlayers')),
+                    locked: false,
+                    created: Date.now()
+                };
+
+                db.update(data => data.events.push(newEvent));
+                app.showToast("Event created!");
+                e.target.reset();
+                router.navigate('dashboard');
+            },
+
+            // Organiser: Dashboard
+            renderDashboard: () => {
+                const data = db.get();
+                const list = document.getElementById('event-list');
+                const empty = document.getElementById('empty-state');
+                list.innerHTML = '';
+
+                if (data.events.length === 0) {
+                    empty.classList.remove('hidden');
+                    return;
+                }
+                empty.classList.add('hidden');
+
+                data.events.sort((a,b) => b.created - a.created).forEach(evt => {
+                    const confirmed = data.responses.filter(r => r.eventId === evt.id && r.status === 'in').length;
+                    
+                    const el = document.createElement('div');
+                    el.className = 'card';
+                    el.style.cursor = 'pointer';
+                    el.onclick = () => router.navigate(`event/${evt.id}`);
+                    el.innerHTML = `
+                        <div class="flex justify-between">
+                            <div>
+                                <h3 class="font-bold">${evt.title}</h3>
+                                <p class="text-sm text-light">${evt.date} @ ${evt.time}</p>
+                            </div>
+                            <div class="text-center">
+                                <span class="text-xl font-bold ${confirmed >= evt.maxPlayers ? 'text-success' : ''}">${confirmed}/${evt.maxPlayers}</span>
+                                <p class="text-xs text-light">Confirmed</p>
+                            </div>
+                        </div>
+                    `;
+                    list.appendChild(el);
+                });
+            },
+
+            // Organiser: Event Details
+            renderDetails: (id) => {
+                const data = db.get();
+                const evt = data.events.find(e => e.id === id);
+                if (!evt) return router.navigate('dashboard');
+
+                document.getElementById('detail-title').innerText = evt.title;
+                document.getElementById('detail-meta').innerText = `${evt.location} • ${evt.date} @ ${evt.time}`;
+                document.getElementById('detail-status').innerHTML = evt.locked ? '<span class="badge badge-no">Locked</span>' : '<span class="badge badge-success">Open</span>';
+
+                // Filter responses for this event
+                const responses = data.responses.filter(r => r.eventId === id);
+                
+                // Logic: Sort by timestamp. First N 'in' are Squad, rest 'in' are Waitlist.
+                const confirmedPlayers = responses.filter(r => r.status === 'in').sort((a,b) => a.timestamp - b.timestamp);
+                const squad = confirmedPlayers.slice(0, evt.maxPlayers);
+                const waitlist = confirmedPlayers.slice(evt.maxPlayers);
+                const out = responses.filter(r => r.status === 'out');
+                const maybe = responses.filter(r => r.status === 'maybe');
+                const pending = responses.filter(r => r.status === 'pending');
+
+                // Update Stats
+                document.getElementById('stat-in').innerText = squad.length;
+                document.getElementById('stat-out').innerText = out.length;
+                document.getElementById('stat-wait').innerText = waitlist.length;
+
+                // Render Roster List
+                const rosterEl = document.getElementById('roster-list');
+                rosterEl.innerHTML = '';
+
+                const renderRow = (player, type) => {
+                    let badgeClass = 'badge-pending';
+                    let badgeText = type;
+                    
+                    if (type === 'Squad') badgeClass = 'badge-success';
+                    if (type === 'Waitlist') badgeClass = 'badge-waitlist';
+                    if (type === 'Out') badgeClass = 'badge-no';
+                    if (type === 'Maybe') badgeClass = 'badge-waitlist'; // amber
+
+                    // Simulated Link
+                    const inviteLink = `${window.location.origin}${window.location.pathname}#respond/${evt.id}/${encodeURIComponent(player.name)}`;
+
+                    return `
+                        <div class="flex justify-between p-2 border-bottom" style="border-bottom:1px solid #f1f5f9">
+                            <div class="flex gap-2">
+                                <span class="font-bold">${player.name}</span>
+                                <span class="badge ${badgeClass}">${badgeText}</span>
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="btn btn-outline btn-sm" onclick="app.copyLink('${inviteLink}')" title="Copy Invite Link">🔗</button>
+                                <button class="btn btn-primary btn-sm" onclick="app.simulateView('${evt.id}', '${player.name}')" title="View as Player">👁️</button>
+                            </div>
+                        </div>
+                    `;
+                };
+
+                squad.forEach(p => rosterEl.innerHTML += renderRow(p, 'Squad'));
+                waitlist.forEach(p => rosterEl.innerHTML += renderRow(p, 'Waitlist'));
+                maybe.forEach(p => rosterEl.innerHTML += renderRow(p, 'Maybe'));
+                out.forEach(p => rosterEl.innerHTML += renderRow(p, 'Out'));
+                pending.forEach(p => rosterEl.innerHTML += renderRow(p, 'Invited'));
+            },
+
+            addPlayerToEvent: () => {
+                const nameInput = document.getElementById('new-player-name');
+                const name = nameInput.value.trim();
+                const eventId = window.location.hash.split('/')[1];
+
+                if (!name) return;
+
+                db.update(data => {
+                    // Check if exists
+                    const exists = data.responses.find(r => r.eventId === eventId && r.name === name);
+                    if (!exists) {
+                        data.responses.push({
+                            eventId,
+                            name,
+                            status: 'pending',
+                            timestamp: Date.now()
+                        });
+                    }
+                });
+                
+                nameInput.value = '';
+                app.renderDetails(eventId);
+                app.showToast(`Added ${name} to pool`);
+            },
+
+            toggleLock: () => {
+                const eventId = window.location.hash.split('/')[1];
+                db.update(data => {
+                    const evt = data.events.find(e => e.id === eventId);
+                    if (evt) evt.locked = !evt.locked;
+                });
+                app.renderDetails(eventId);
+                app.showToast("Roster lock updated");
+            },
+
+            // Player View Logic
+            renderResponse: (eventId, playerName) => {
+                const data = db.get();
+                const evt = data.events.find(e => e.id === eventId);
+                const response = data.responses.find(r => r.eventId === eventId && r.name === playerName);
+
+                if (!evt) return document.body.innerHTML = "<h1>Event not found</h1>";
+
+                document.getElementById('p-player-name').innerText = playerName;
+                document.getElementById('p-event-title').innerText = evt.title;
+                document.getElementById('p-event-meta').innerText = `${evt.date} @ ${evt.time} • ${evt.location}`;
+
+                // Calculate Waitlist Warning
+                const confirmedCount = data.responses.filter(r => r.eventId === eventId && r.status === 'in').length;
+                const isFull = confirmedCount >= evt.maxPlayers;
+                const waitMsg = document.getElementById('p-waitlist-msg');
+                
+                if (isFull && (!response || response.status !== 'in')) {
+                    waitMsg.classList.remove('hidden');
+                } else {
+                    waitMsg.classList.add('hidden');
+                }
+
+                // Highlight current selection
+                const btns = document.querySelectorAll('.response-btn');
+                btns.forEach(b => b.classList.remove('selected'));
+                if (response && response.status !== 'pending') {
+                    // This is just a visual cue, could be improved
+                    app.showToast(`Current status: ${response.status.toUpperCase()}`);
+                }
+            },
+
+            submitResponse: (status) => {
+                const parts = window.location.hash.split('/');
+                const eventId = parts[1];
+                const name = decodeURIComponent(parts[2]);
+                
+                const data = db.get();
+                const evt = data.events.find(e => e.id === eventId);
+
+                if (evt.locked && status === 'in') {
+                    alert("Sorry, the roster is locked by the captain.");
+                    return;
+                }
+
+                db.update(d => {
+                    // Find or create response
+                    let r = d.responses.find(res => res.eventId === eventId && res.name === name);
+                    if (!r) {
+                        r = { eventId, name, timestamp: Date.now() };
+                        d.responses.push(r);
+                    }
+                    // Update status
+                    r.status = status;
+                    // Update timestamp only if changing to 'in' to preserve queue fairness
+                    if (status === 'in') r.timestamp = Date.now();
+                });
+
+                app.showToast(`Response Saved: ${status.toUpperCase()}`);
+                
+                // Visual feedback
+                const btns = document.querySelectorAll('.response-btn');
+                btns.forEach(b => b.classList.remove('selected'));
+                // Identify clicked button via simple logic or event target in robust app
+                // For MVP, just reload logic check
+                setTimeout(() => {
+                    // Logic to see if they made the squad or waitlist
+                    const newData = db.get();
+                    const allIn = newData.responses.filter(r => r.eventId === eventId && r.status === 'in').sort((a,b) => a.timestamp - b.timestamp);
+                    const index = allIn.findIndex(r => r.name === name);
+                    
+                    const banner = document.getElementById('p-status-banner');
+                    banner.classList.remove('hidden');
+                    
+                    if (status === 'out') {
+                        banner.className = 'p-2 rounded bg-light text-center mb-4';
+                        banner.innerText = "You have declined.";
+                    } else if (status === 'maybe') {
+                        banner.className = 'p-2 rounded bg-light text-center mb-4';
+                        banner.innerText = "Marked as Maybe.";
+                    } else if (index < evt.maxPlayers) {
+                        banner.className = 'p-2 rounded bg-success text-white text-center mb-4';
+                        banner.innerText = "You are IN the squad! ⚽";
+                    } else {
+                        banner.className = 'p-2 rounded bg-warning text-center mb-4';
+                        banner.innerText = `You are #${index - evt.maxPlayers + 1} on the Waitlist.`;
+                    }
+                }, 100);
+            },
+
+            // Utility for the demo
+            copyLink: (text) => {
+                navigator.clipboard.writeText(text);
+                app.showToast("Link copied to clipboard!");
+            },
+            simulateView: (eventId, name) => {
+                router.navigate(`respond/${eventId}/${encodeURIComponent(name)}`);
+            }
+        };
+
+        // Init
+        router.init();
+    </script>
+</body>
+</html>
